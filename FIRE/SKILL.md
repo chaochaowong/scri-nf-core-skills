@@ -1,6 +1,6 @@
 ---
 name: FIRE
-description: Prepare, run, and archive the FIRE chromatin-accessibility pipeline on SCRI Sasquatch from nf-core/pacvar fibertools output. Use when Codex (or other LLM assistants) needs to locate a fibertools BAM in a pacvar result, install or validate Snakemake, clone or validate the SCRI FIRE repository, create FIRE pipeline_config files, launch FIRE with the Sasquatch Slurm profile, or copy completed FIRE results beside an archived pacvar project on Helen RSS.
+description: Prepare, run, and archive the FIRE chromatin-accessibility pipeline on SCRI Sasquatch from an nf-core/pacvar fibertools BAM. Use when Codex (or other LLM assistants) needs to select the version-appropriate nucleosome-annotated BAM in a pacvar result, install or validate Snakemake, clone or validate the SCRI FIRE repository, create FIRE pipeline_config files, launch FIRE with the Sasquatch Slurm profile, or copy completed FIRE results beside an archived pacvar project on Helen RSS.
 ---
 
 # Run FIRE on Sasquatch
@@ -23,12 +23,16 @@ Use the current shell user through `${USER}` in generated commands; do not subst
 ## Validate pacvar output and select the BAM
 
 1. Resolve the pacvar output with `realpath -e` and require it to be a directory under `/data/hps/assoc/`.
-2. Locate its `fibertools` directory case-sensitively first; if absent, report the directories found and ask the user for the correct path. Do not create a fake `fibertools` directory.
-3. Find `.bam` files beneath `fibertools`. Treat BAMs whose basenames end in `snv.phased.add_nuc.bam` as the preferred candidates. If multiple preferred candidates exist, default to including **all** `.bam` files beneath `fibertools` in `config.tbl`; show the complete list that will be included, but do not ask the user to choose a single BAM. Otherwise, if there is not exactly one plausible input, show the candidates and ask the user to select one.
-4. Require every selected BAM to exist and be readable. For each one, use its canonical absolute path as `BAM` and its filename without `.bam` as `BAM_BASENAME`.
-5. For each selected BAM, derive `SAMPLE` by removing a terminal `.add_nuc` from `BAM_BASENAME`. Preserve all other characters. For example, `patient01.add_nuc.bam` becomes sample `patient01`; `patient01.bam` remains `patient01`. Require the resulting sample names to be unique; if two selected BAMs produce the same sample name, report the collision and ask the user how to name them before writing `config.tbl`.
+2. Inspect `<resolved-pacvar-output>/pipeline_params/run-pacvar.sh` to determine the pacvar revision. When it exists and is readable, parse the active `nextflow run nf-core/pacvar` command and the value supplied to `-r`; ignore comments and commented-out commands. Accept the revision only when it can be identified unambiguously.
+3. Locate the case-sensitive `<resolved-pacvar-output>/fibertools` directory. If it is absent, report the directories found and ask the user for the correct path. Do not select a BAM directly from `hiphase` and do not create a replacement `fibertools` directory.
+4. Select candidate BAMs according to the detected revision:
+   - For `1.2.0`, select every readable BAM beneath `fibertools` whose basename ends in `.add_nuc.bam`, including names such as `<sample>.sorted_haplotagged.add_nuc.bam`. Show the complete list that will be included in `config.tbl`.
+   - For `1.1.0`, treat BAMs whose basenames end in `snv.phased.add_nuc.bam` as the preferred candidates. Select all preferred candidates and show the complete list that will be included in `config.tbl`. If there are no preferred candidates, show the other `.add_nuc.bam` files beneath `fibertools` and ask the user which file or files to use. Never select a BAM that does not end in `.add_nuc.bam` automatically.
+   - If `run-pacvar.sh` is absent or unreadable, the revision is missing or ambiguous, or the detected revision is neither `1.1.0` nor `1.2.0`, do not choose automatically. Show the `.add_nuc.bam` files found beneath `fibertools` and ask the user which file or files they prefer to use.
+5. Require every selected BAM to exist, be readable, and be beneath the resolved pacvar output. For each one, use its canonical absolute path as `BAM` and its filename without `.bam` as `BAM_BASENAME`.
+6. For each selected BAM, derive `SAMPLE` by removing a terminal `.add_nuc` from `BAM_BASENAME`. Preserve all other characters. For example, `patient01.add_nuc.bam` becomes sample `patient01`; `patient01.sorted_haplotagged.add_nuc.bam` becomes sample `patient01.sorted_haplotagged`. Require the resulting sample names to be unique; if two selected BAMs produce the same sample name, report the collision and ask the user how to name them before writing `config.tbl`.
 
-Every manifest row must point to an existing BAM in `fibertools`; do not copy, rename, or manufacture BAMs unless the user separately asks for that operation.
+Every manifest row must point to a selected existing BAM in `fibertools`; do not copy, rename, or manufacture BAMs unless the user separately asks for that operation.
 
 ## Ensure Snakemake
 
@@ -148,7 +152,7 @@ Set `FIRE_PIPELINE_PATH`, activation paths, association components, `FIRE_OUTPUT
 Before offering to launch:
 
 1. Recheck every selected BAM, the reference, environment, repository branch, Snakefile, and Slurm profile.
-2. Validate `config.tbl` field counts; confirm that every selected BAM appears exactly once and that each sample is its BAM stem with only terminal `.add_nuc` removed; and reject duplicate sample names.
+2. Validate `config.tbl` field counts; confirm that every selected BAM appears exactly once and that each sample is its BAM stem with only a terminal `.add_nuc` removed; and reject duplicate sample names.
 3. Parse `config.yaml` when a YAML parser is available and confirm `ref`, `ref_name`, and `manifest` exactly match the selected values.
 4. Run `bash -n run-fire.sh` and inspect every expanded path.
 5. Run a Snakemake dry run from `FIRE_OUTPUT` with the same Snakefile, profile, config, and conda-prefix arguments when doing so will not submit jobs. If the profile makes dry-run submission ambiguous, omit the profile for validation or ask before proceeding.

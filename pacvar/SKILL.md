@@ -16,7 +16,7 @@ Ask the user to provide the starting project directory. Resolve it with `realpat
 - Whether the user has a custom Nextflow configuration. If so, ask for its path or contents.
 - A very short project ID suitable for a scratch-directory name.
 - The name of the mamba environment containing Nextflow. If the user does not know or does not have one, offer to create the standard environment described below.
-- Ask whether to run the moving `dev` branch or the reproducible `1.1.0` release tag. Default to `1.1.0` when the user has no preference.
+- Ask whether to run the moving `dev` branch or the reproducible `1.2.0` release tag. Default to `1.2.0` when the user has no preference.
 - Ask which reference genome to use. Treat `T2T` and `CHM13` as requests to use the T2T-CHM13 v2.0 reference; use `GATK.GRCh38` when the user selects GRCh38.
 - Ask the user to provide or explicitly confirm the required `input` and `outdir` values for `params.json`. Propose the generated absolute samplesheet path as `input` and the resolved starting project directory as `outdir`.
 - Ask for the email address to write to the required `email` parameter in `params.json`. Do not infer an email address or leave an example placeholder in the generated file.
@@ -26,7 +26,7 @@ Do not guess sample names, BAM paths, the project ID, the mamba environment, the
 
 ## Ensure a Nextflow environment
 
-If the user does not know which mamba environment to use, first locate mamba and inspect the existing environments. If no suitable environment is found, offer to create `nextflow_25.10_env` with Nextflow 25.10.4, which satisfies the minimum Nextflow version required by nf-core/pacvar 1.1.0.
+If the user does not know which mamba environment to use, first locate mamba and inspect the existing environments. If no suitable environment is found, offer to create `nextflow_25.10_env` with Nextflow 25.10.4, which satisfies the minimum Nextflow version required by nf-core/pacvar 1.2.0.
 
 Ask for explicit confirmation before creating the environment. After approval:
 
@@ -118,7 +118,7 @@ Customize it as follows:
 - Set `PROJECT_ID` to the user's short project ID.
 - Set `BASE` to the absolute starting project directory. Require it to begin with `/data/hps/assoc/`; stop and ask the user for an association-space project directory if it does not.
 - Set `WORKDIR` to `/data/hps/assoc/private/<assoc>/user/${USER}/tmp/<PROJECT_ID>` using the selected association and project ID. Require it to remain under `/data/hps/assoc/`. Preserve `${USER}` as a shell variable; do not substitute the current agent's username.
-- Set the `-r` argument for `nf-core/pacvar` to the selected revision (`dev` or `1.1.0`).
+- Set the `-r` argument for `nf-core/pacvar` to the selected revision (`dev` or `1.2.0`).
 - Always add this argument to the `nextflow run` command, before `-resume` when it is present:
 
   ```bash
@@ -144,7 +144,7 @@ Before asking the user to run the pipeline:
 3. Run `bash -n pipeline_params/run-pacvar.sh`.
 4. Confirm that `PROJECT`, `PROJECT_ID`, `BASE`, `WORKDIR`, and the config and parameter-file paths have the intended values. Verify that both `BASE` and `WORKDIR` begin with `/data/hps/assoc/` and that `WORKDIR` contains the selected association name.
 5. Locate mamba with `command -v mamba`, confirm the named environment with `mamba env list`, and check Nextflow with `mamba run -n <environment> nextflow -version`. Retain the resolved mamba executable path for the tmux launch. If mamba, the environment, or Nextflow is unavailable, report which item is missing; do not silently choose or modify another environment.
-6. Confirm that `run-pacvar.sh` uses `-r 1.1.0` by default. Because the script runs the remote `nf-core/pacvar` project, do not require a separate pull for this tagged release. If the user selects `-r dev`, remind them that their cached development branch may be stale and that they should consider refreshing it before the run:
+6. Confirm that `run-pacvar.sh` uses `-r 1.2.0` by default. Because the script runs the remote `nf-core/pacvar` project, do not require a separate pull for this tagged release. If the user selects `-r dev`, remind them that their cached development branch may be stale and that they should consider refreshing it before the run:
 
    ```bash
    mamba run -n <environment> nextflow pull nf-core/pacvar -r dev

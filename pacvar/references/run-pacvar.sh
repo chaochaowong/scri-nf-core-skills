@@ -9,8 +9,8 @@ ASSOC="sarthy_lab"
 BASE="/data/hps/assoc/private/${ASSOC}/NGS/FiberSeq_Results/${PROJECT}"
 WORKDIR="/data/hps/assoc/private/${ASSOC}/user/${USER}/tmp/${PROJECT_ID}"
 
-# 3) run nf-core/pacvar version 1.1.0
-nextflow run nf-core/pacvar -r 1.1.0 \
+# 3) run nf-core/pacvar version 1.2.0
+nextflow run nf-core/pacvar -r 1.2.0 \
         -c sasquatch-cpu-pacvar.config \
         -profile sasquatch \
         -w "${WORKDIR}" \
